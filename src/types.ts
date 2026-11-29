@@ -83,6 +83,17 @@ export type FantasySeasonLeader = {
   fantasy_rank: number;
 };
 
+// GET /api/team_games: one team's points in each game plus its season average
+export type TeamGame = {
+  team_id: number;
+  game_id: string;
+  game_date: string;
+  season: string;
+  full_name: string;
+  total_game_points: number;
+  season_avg_points: number;
+};
+
 export type FantasySeasonTotal = {
   player_id: number;
   full_name: string;

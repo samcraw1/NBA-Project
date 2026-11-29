@@ -6,7 +6,7 @@
 variable "api_image_tag" {
   description = "Immutable ECR tag for this portfolio deployment."
   type        = string
-  default     = "portfolio-20261128-totals"
+  default     = "portfolio-20261128-teamlog"
 }
 
 resource "aws_ecr_repository" "api" {

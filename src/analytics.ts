@@ -40,6 +40,12 @@ export const ANALYTICS_FEATURES: AnalyticsFeature[] = [
     needs: [],
   },
   {
+    slug: "team-game-log",
+    title: "Team game log",
+    summary: "Pick a team to see its points in every game next to its season average.",
+    needs: [],
+  },
+  {
     slug: "player-trends",
     title: "Player performance trends",
     summary: "Rolling averages and consistency over a player's recent games.",

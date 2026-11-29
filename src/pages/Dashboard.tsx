@@ -76,7 +76,7 @@ export function Dashboard({
           }
         />
         <div className="soon-grid">
-          {ANALYTICS_FEATURES.slice(0, 4).map((f) => (
+          {ANALYTICS_FEATURES.slice(0, 6).map((f) => (
             <ComingSoonCard key={f.slug} feature={f} />
           ))}
         </div>

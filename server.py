@@ -532,6 +532,41 @@ def get_team_averages(season: str | None = None):
         ]
 
 
+@app.get("/api/team_games")
+def get_team_games(team_id: int, season: str | None = None):
+    # One row per game for one team, with the team's season average next to each game (window function).
+    with db() as conn:
+        season = resolve_season(conn, season)
+        rows = conn.execute("""
+            with team_game_points as (
+                select t.team_id, t.full_name, g.game_id, g.game_date, g.season,
+                       sum(pgs.pts) as total_game_points
+                from teams as t
+                join player_game_stats as pgs on pgs.team_id = t.team_id
+                join games as g on pgs.game_id = g.game_id
+                where g.season = %s and t.team_id = %s
+                group by t.team_id, t.full_name, g.game_id, g.game_date, g.season
+            )
+            select
+                team_id,
+                game_id,
+                game_date,
+                season,
+                full_name,
+                total_game_points,
+                avg(total_game_points) over (
+                    partition by team_id, full_name, season
+                ) as season_avg_points
+            from team_game_points
+            order by game_date, game_id
+        """, (season, team_id)).fetchall()
+        return [
+            {"team_id": r[0], "game_id": r[1], "game_date": r[2].isoformat(), "season": r[3],
+             "full_name": r[4], "total_game_points": r[5], "season_avg_points": r[6]}
+            for r in rows
+        ]
+
+
 @app.get("/api/team_player_points")
 def get_highest_point_per_team(season: str | None = None):
     with db() as conn:

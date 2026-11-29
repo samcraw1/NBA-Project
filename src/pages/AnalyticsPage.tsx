@@ -7,6 +7,7 @@ import { FantasyTrendsPage } from "./FantasyTrendsPage";
 import { TeamAnalyticsPage } from "./TeamAnalyticsPage";
 import { FantasyRankingsPage } from "./FantasyRankingsPage";
 import { FantasyTotalsPage } from "./FantasyTotalsPage";
+import { TeamGameLogPage } from "./TeamGameLogPage";
 
 export function AnalyticsPage({
   slug,
@@ -17,6 +18,7 @@ export function AnalyticsPage({
 }) {
   if (slug) {
     if (slug === "season-rankings") return <SeasonRankingsPage onSelectPlayer={onSelectPlayer} />;
+    if (slug === "team-game-log") return <TeamGameLogPage />;
     if (slug === "fantasy-totals") return <FantasyTotalsPage onSelectPlayer={onSelectPlayer} />;
     if (slug === "fantasy-rankings") return <FantasyRankingsPage onSelectPlayer={onSelectPlayer} />;
     if (slug === "team-analytics") return <TeamAnalyticsPage />;
