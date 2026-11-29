@@ -40,6 +40,12 @@ export const ANALYTICS_FEATURES: AnalyticsFeature[] = [
     needs: [],
   },
   {
+    slug: "fantasy-career",
+    title: "Career fantasy totals",
+    summary: "Running fantasy points across every season loaded, as of each player's latest game.",
+    needs: [],
+  },
+  {
     slug: "team-game-log",
     title: "Team game log",
     summary: "Pick a team to see its points in every game next to its season average.",

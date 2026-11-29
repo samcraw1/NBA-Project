@@ -34,6 +34,7 @@ export const endpoints = {
   fantasySeasonTotals: (season: string) => `/api/fantasy/season-totals?season=${encodeURIComponent(season)}`,
   teamGames: (teamId: number, season: string) =>
     `/api/team_games?team_id=${teamId}&season=${encodeURIComponent(season)}`,
+  fantasyCareerTotals: "/api/fantasy/career-totals",
   fantasyLeaders: (season: string) => `/api/fantasy/rolling-averages?season=${encodeURIComponent(season)}`,
   topGames: "/api/team_player_points",
   teamAverages: "/api/team_averages",

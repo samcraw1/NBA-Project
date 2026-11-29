@@ -94,6 +94,16 @@ export type TeamGame = {
   season_avg_points: number;
 };
 
+// GET /api/fantasy/career-totals: running fantasy total as of each player's latest game
+export type FantasyCareerTotal = {
+  player_id: number;
+  full_name: string;
+  season: string;
+  game_date: string;
+  game_id: string;
+  running_fantasy_points: number;
+};
+
 export type FantasySeasonTotal = {
   player_id: number;
   full_name: string;

@@ -445,6 +445,47 @@ def get_fantasy_season_totals(season: str | None = None):
         ]
 
 
+@app.get("/api/fantasy/career-totals")
+def get_fantasy_career_totals():
+    # Running fantasy-point total per player across every season loaded, then keep only each
+    # player's latest game: that row's running total is their total to date.
+    with db() as conn:
+        rows = conn.execute("""
+            with total_fantasy_points as (
+                select p.player_id, p.full_name, g.season, g.game_date, pgs.game_id, pgs.fantasy_pts
+                from players as p
+                join player_game_stats as pgs on p.player_id = pgs.player_id
+                join games as g on g.game_id = pgs.game_id
+                where g.game_date <= current_date
+            ),
+            running_totals as (
+                select
+                    player_id, full_name, season, game_date, game_id, fantasy_pts,
+                    sum(fantasy_pts) over (
+                        partition by player_id
+                        order by game_date
+                        rows between unbounded preceding and current row
+                    ) as running_fantasy_points
+                from total_fantasy_points
+            ),
+            latest_game as (
+                select *,
+                       row_number() over (partition by player_id order by game_date desc) as row_num
+                from running_totals
+            )
+            select player_id, full_name, season, game_date, game_id, running_fantasy_points
+            from latest_game
+            where row_num = 1
+            order by running_fantasy_points desc nulls last, full_name
+            limit 50
+        """).fetchall()
+        return [
+            {"player_id": r[0], "full_name": r[1], "season": r[2], "game_date": r[3].isoformat(),
+             "game_id": r[4], "running_fantasy_points": r[5]}
+            for r in rows
+        ]
+
+
 @app.get("/api/fantasy/rolling-averages")
 def get_fantasy_rolling_averages(season: str | None = None):
     with db() as conn:
