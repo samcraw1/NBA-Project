@@ -1,0 +1,19 @@
+{
+  "name": "score_20",
+  "version": "logreg-2026-11-29",
+  "feature": "prior_5_game_avg_pts",
+  "label": "pts >= 20",
+  "intercept": -4.752444019974889,
+  "coef": 0.22405600905058318,
+  "rows": 29434,
+  "newest_game": "2026-11-25",
+  "metrics": {
+    "train_rows": 23547,
+    "test_rows": 5887,
+    "test_from": "2026-04-12",
+    "test_auc": 0.8623,
+    "test_log_loss": 0.3031,
+    "baseline_log_loss": 0.4313,
+    "test_accuracy_at_0.5": 0.8729
+  }
+}

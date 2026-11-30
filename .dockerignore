@@ -2,3 +2,5 @@
 !Dockerfile
 !requirements-api.txt
 !server.py
+!models/
+!models/score20.json

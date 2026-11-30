@@ -1,10 +1,12 @@
 import logging
 import json
+import math
 import os
 import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
+from pathlib import Path
 
 import psycopg
 from fastapi import FastAPI
@@ -752,6 +754,63 @@ def get_player_season(player_id: int, season: str | None = None):
              "pts": r[4], "reb": r[5], "ast": r[6], "min": r[7]}
             for r in last
         ],
+    }
+
+
+# "Scores 20+" model: two numbers (intercept, slope) written by scripts/train_score20.py.
+# Loaded once at startup; if the file is missing the routes answer 503 and everything else still works.
+try:
+    SCORE20 = json.loads((Path(__file__).parent / "models" / "score20.json").read_text())
+except (OSError, ValueError):
+    SCORE20 = None
+    log.warning("models/score20.json not found: score-20 predictions are disabled")
+
+
+def score20_response(avg_pts):
+    probability = 1 / (1 + math.exp(-(SCORE20["intercept"] + SCORE20["coef"] * avg_pts)))
+    return {
+        "prior5GameAvgPts": round(avg_pts, 2),
+        "probability": round(probability, 4),
+        "label": SCORE20["label"],
+        "modelVersion": SCORE20["version"],
+    }
+
+
+@app.get("/api/predictions/score-20")
+def predict_score_20(avg_pts: float):
+    if SCORE20 is None:
+        return JSONResponse(status_code=503, content={"error": "prediction model not available"})
+    if not 0 <= avg_pts <= 80:
+        return JSONResponse(status_code=422, content={"error": "avg_pts must be between 0 and 80"})
+    return score20_response(avg_pts)
+
+
+@app.get("/api/players/{player_id}/score-20")
+def player_score_20(player_id: int):
+    # Chance of 20+ in the player's NEXT game, from the average of their last 5 games played.
+    if SCORE20 is None:
+        return JSONResponse(status_code=503, content={"error": "prediction model not available"})
+    with db() as conn:
+        name = conn.execute("select full_name from players where player_id = %s", (player_id,)).fetchone()
+        if name is None:
+            return JSONResponse(status_code=404, content={"error": "player not found"})
+        rows = conn.execute("""
+            select pgs.pts, g.game_date
+            from player_game_stats as pgs
+            inner join games as g on g.game_id = pgs.game_id
+            where pgs.player_id = %s and pgs.zero_minutes = false and pgs.pts is not null
+              and g.game_date <= current_date
+            order by g.game_date desc, pgs.game_id desc
+            limit 5
+        """, (player_id,)).fetchall()
+    if len(rows) < 5:
+        return JSONResponse(status_code=404, content={"error": "needs 5 games played for a prediction"})
+    avg_pts = sum(r[0] for r in rows) / 5
+    return {
+        "playerId": player_id,
+        "playerName": name[0],
+        "lastGame": str(rows[0][1]),
+        **score20_response(avg_pts),
     }
 
 

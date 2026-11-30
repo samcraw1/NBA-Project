@@ -72,8 +72,8 @@ export const ANALYTICS_FEATURES: AnalyticsFeature[] = [
   {
     slug: "predictions",
     title: "Machine learning predictions",
-    summary: "Model-based projections, always shown next to a simple baseline.",
-    needs: ["A trained and evaluated model", "A prediction endpoint with model metadata"],
+    summary: "Chance a player scores 20+ in their next game, from their last 5 games.",
+    needs: [],
   },
   {
     slug: "pipeline-monitoring",

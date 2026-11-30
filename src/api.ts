@@ -30,6 +30,7 @@ export const endpoints = {
     `/api/players/${playerId}/season${season ? `?season=${encodeURIComponent(season)}` : ""}`,
   seasons: "/api/seasons",
   seasonAverages: (season: string) => `/api/averages?season=${encodeURIComponent(season)}`,
+  playerScore20: (playerId: number) => `/api/players/${playerId}/score-20`,
   fantasySeasonRankings: (season: string) => `/api/fantasy/season-rankings?season=${encodeURIComponent(season)}`,
   fantasySeasonTotals: (season: string) => `/api/fantasy/season-totals?season=${encodeURIComponent(season)}`,
   teamGames: (teamId: number, season: string) =>

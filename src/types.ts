@@ -163,3 +163,13 @@ export type FetchState<T> = {
   error: Error | null;
   reload: () => void;
 };
+
+export interface Score20Prediction {
+  playerId: number;
+  playerName: string;
+  lastGame: string;
+  prior5GameAvgPts: number;
+  probability: number;
+  label: string;
+  modelVersion: string;
+}
