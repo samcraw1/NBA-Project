@@ -23,6 +23,7 @@ QUERY = """
     with feats as (
         select g.game_date, pgs.pts,
                avg(pgs.pts) over w as prior_5_game_avg_pts,
+               avg(pgs.min) over w as prior_5_game_avg_min,
                count(*)     over w as prior_games
         from player_game_stats as pgs
         inner join games as g on g.game_id = pgs.game_id
@@ -30,7 +31,7 @@ QUERY = """
         window w as (partition by pgs.player_id order by g.game_date, pgs.game_id
                      rows between 5 preceding and 1 preceding)
     )
-    select game_date, prior_5_game_avg_pts, pts
+    select game_date, prior_5_game_avg_pts, prior_5_game_avg_min, pts
     from feats
     where prior_games = 5
     order by game_date
@@ -39,12 +40,12 @@ QUERY = """
 
 def fit_logistic(x, y, steps=50):
     """Newton's method (IRLS) for p = 1 / (1 + exp(-(b0 + b1 * x)))."""
-    X = np.column_stack([np.ones_like(x), x])
-    beta = np.zeros(2)
+    X = np.column_stack([np.ones(len(x)), x])
+    beta = np.zeros(X.shape[1])
     for _ in range(steps):
         p = 1 / (1 + np.exp(-X @ beta))
         grad = X.T @ (y - p)
-        hess = X.T @ (X * (p * (1 - p))[:, None]) + 1e-9 * np.eye(2)
+        hess = X.T @ (X * (p * (1 - p))[:, None]) + 1e-9 * np.eye(X.shape[1])
         step = np.linalg.solve(hess, grad)
         beta += step
         if np.abs(step).max() < 1e-10:
@@ -78,8 +79,8 @@ def main():
     with psycopg.connect(url) as conn:
         rows = conn.execute(QUERY).fetchall()
     dates = [r[0] for r in rows]
-    x = np.array([float(r[1]) for r in rows])
-    y = np.array([1.0 if r[2] >= THRESHOLD else 0.0 for r in rows])
+    x = np.array([[float(r[1]), float(r[2])] for r in rows])
+    y = np.array([1.0 if r[3] >= THRESHOLD else 0.0 for r in rows])
 
     # Chronological split: train on the oldest 80%, test on the newest 20% (no peeking at the future).
     cut = int(len(x) * 0.8)
