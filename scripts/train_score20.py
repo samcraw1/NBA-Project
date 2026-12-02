@@ -41,20 +41,29 @@ QUERY = """
 def fit_logistic(x, y, steps=50):
     """Newton's method (IRLS) for p = 1 / (1 + exp(-(b0 + b1 * x)))."""
     X = np.column_stack([np.ones(len(x)), x])
-    beta = np.zeros(X.shape[1])
+    weights = np.zeros(X.shape[1])
     for _ in range(steps):
-        p = 1 / (1 + np.exp(-X @ beta))
+        p = 1 / (1 + np.exp(-X @ weights))
         grad = X.T @ (y - p)
         hess = X.T @ (X * (p * (1 - p))[:, None]) + 1e-9 * np.eye(X.shape[1])
         step = np.linalg.solve(hess, grad)
-        beta += step
+        weights += step
         if np.abs(step).max() < 1e-10:
             break
-    return beta
+    return weights
 
 
-def predict(beta, x):
-    return 1 / (1 + np.exp(-(beta[0] + beta[1] * x)))
+def predict(weights, x):
+    intercept = weights[0]
+    pts_weight = weights[1]
+    min_weight = weights[2]
+
+    avg_pts = x[:, 0]      # first column of x
+    avg_min = x[:, 1]      # second column of x
+
+    z = intercept + pts_weight * avg_pts + min_weight * avg_min
+    chance = 1 / (1 + np.exp(-z))
+    return chance
 
 
 def auc(y, p):
@@ -84,8 +93,8 @@ def main():
 
     # Chronological split: train on the oldest 80%, test on the newest 20% (no peeking at the future).
     cut = int(len(x) * 0.8)
-    beta = fit_logistic(x[:cut], y[:cut])
-    p_test = predict(beta, x[cut:])
+    weights = fit_logistic(x[:cut], y[:cut])
+    p_test = predict(weights, x[cut:])
     base_rate = float(y[:cut].mean())
     metrics = {
         "train_rows": cut,
@@ -98,14 +107,14 @@ def main():
     }
 
     # Ship the final model: refit on everything. Metrics above come from the honest split.
-    beta = fit_logistic(x, y)
+    weights = fit_logistic(x, y)
     model = {
         "name": "score_20",
         "version": f"logreg-{date.today().isoformat()}",
-        "feature": "prior_5_game_avg_pts",
+        "features": ["prior_5_game_avg_pts", "prior_5_game_avg_min"],
         "label": f"pts >= {THRESHOLD}",
-        "intercept": float(beta[0]),
-        "coef": float(beta[1]),
+        "intercept": float(weights[0]),
+        "coefs": [float(weights[1]), float(weights[2])],
         "rows": len(x),
         "newest_game": str(dates[-1]),
         "metrics": metrics,
@@ -114,7 +123,8 @@ def main():
     OUT.write_text(json.dumps(model, indent=2) + "\n")
     print(json.dumps(model, indent=2))
     for avg in (5, 10, 15, 20, 25, 30):
-        print(f"prior avg {avg:>2} -> P(20+) = {predict(beta, np.array([avg]))[0]:.3f}")
+        clues = np.array([[avg, 30]])    # one row: avg points, 30 avg minutes
+        print(f"prior avg {avg:>2} pts, 30 min -> P(20+) = {predict(weights, clues)[0]:.3f}")
 
 
 if __name__ == "__main__":
