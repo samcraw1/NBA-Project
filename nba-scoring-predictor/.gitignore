@@ -1,0 +1,5 @@
+# Generated datasets: rebuild them with the scripts in src/
+data/**/*.csv
+.ipynb_checkpoints/
+__pycache__/
+.venv/
