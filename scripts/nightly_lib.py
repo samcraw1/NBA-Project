@@ -5,10 +5,10 @@ import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import joblib
 import psycopg
-from nba_api.live.nba.endpoints import scoreboard
 from nba_api.stats.endpoints import scoreboardv3
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,9 +38,10 @@ def normalize(game):
 
 
 def todays_games():
-    """(date in US Eastern as 'YYYY-MM-DD', list of games) from the live scoreboard."""
-    board = scoreboard.ScoreBoard(timeout=15).get_dict()["scoreboard"]
-    return board["gameDate"], [normalize(g) for g in board["games"]]
+    """Return today's Eastern date and its explicitly dated NBA slate."""
+    # The undated live scoreboard can still be on yesterday's slate at run time.
+    day = datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+    return day, games_on(day)
 
 
 def games_on(day):
