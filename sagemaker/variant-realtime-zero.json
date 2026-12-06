@@ -1,0 +1,15 @@
+[
+  {
+    "VariantName": "AllTraffic",
+    "InstanceType": "ml.m5.large",
+    "InitialInstanceCount": 1,
+    "ManagedInstanceScaling": {
+      "Status": "ENABLED",
+      "MinInstanceCount": 0,
+      "MaxInstanceCount": 1,
+      "ScaleInPolicy": {
+        "Strategy": "IDLE_RELEASE"
+      }
+    }
+  }
+]

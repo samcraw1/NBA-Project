@@ -1,0 +1,35 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadScore20ModelArtifact",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": "arn:aws:s3:::nba-project-data-506726968427/sagemaker/score20/model.tar.gz"
+    },
+    {
+      "Sid": "ReadBucketLocation",
+      "Effect": "Allow",
+      "Action": ["s3:GetBucketLocation"],
+      "Resource": "arn:aws:s3:::nba-project-data-506726968427"
+    },
+    {
+      "Sid": "ListProjectBucketForModelArtifact",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::nba-project-data-506726968427"
+    },
+    {
+      "Sid": "WriteEndpointLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup"],
+      "Resource": "arn:aws:logs:us-east-1:506726968427:log-group:/aws/sagemaker/Endpoints/nba-score20-realtime-zero"
+    },
+    {
+      "Sid": "WriteEndpointLogStreams",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": "arn:aws:logs:us-east-1:506726968427:log-group:/aws/sagemaker/Endpoints/nba-score20-realtime-zero:log-stream:*"
+    }
+  ]
+}

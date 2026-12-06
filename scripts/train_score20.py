@@ -1,7 +1,8 @@
-"""Train the "scores 20+ points" model locally and write models/score20.json.
+"""Train the "scores 20+ points" model locally and write SageMaker model artifacts.
 
-One feature (prior_5_game_avg_pts), one label (pts >= 20), so a logistic regression is just
-two numbers: intercept and slope. The API loads them and does the math, with no ML library.
+The model uses prior five-game average points and minutes to estimate whether a player scores
+at least 20 points in a game. Scikit-learn fits the logistic regression; the API reads its
+intercept and coefficients from the JSON file.
 
 Run from the project root (local Postgres, or RDS after `source scripts/rds_env.sh`):
     python scripts/train_score20.py
@@ -13,6 +14,11 @@ from pathlib import Path
 
 import numpy as np
 import psycopg
+import joblib
+from sklearn.linear_model import LogisticRegression
+
+import matplotlib.pyplot as plt
+
 
 OUT = Path(__file__).resolve().parent.parent / "models" / "score20.json"
 THRESHOLD = 20
@@ -38,34 +44,6 @@ QUERY = """
 """
 
 
-def fit_logistic(x, y, steps=50):
-    """Newton's method (IRLS) for p = 1 / (1 + exp(-(b0 + b1 * x)))."""
-    X = np.column_stack([np.ones(len(x)), x])
-    weights = np.zeros(X.shape[1])
-    for _ in range(steps):
-        p = 1 / (1 + np.exp(-X @ weights))
-        grad = X.T @ (y - p)
-        hess = X.T @ (X * (p * (1 - p))[:, None]) + 1e-9 * np.eye(X.shape[1])
-        step = np.linalg.solve(hess, grad)
-        weights += step
-        if np.abs(step).max() < 1e-10:
-            break
-    return weights
-
-
-def predict(weights, x):
-    intercept = weights[0]
-    pts_weight = weights[1]
-    min_weight = weights[2]
-
-    avg_pts = x[:, 0]      # first column of x
-    avg_min = x[:, 1]      # second column of x
-
-    z = intercept + pts_weight * avg_pts + min_weight * avg_min
-    chance = 1 / (1 + np.exp(-z))
-    return chance
-
-
 def auc(y, p):
     # Probability a random 20+ game gets a higher score than a random non-20 game (ties count half).
     order = np.argsort(p)
@@ -83,6 +61,10 @@ def log_loss(y, p):
     return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
 
 
+def model_predict(x, model):
+    return float(model.predict_proba(x)[0, 1])
+
+
 def main():
     url = os.environ.get("DATABASE_URL") or "dbname=nba_project"
     with psycopg.connect(url) as conn:
@@ -91,10 +73,18 @@ def main():
     x = np.array([[float(r[1]), float(r[2])] for r in rows])
     y = np.array([1.0 if r[3] >= THRESHOLD else 0.0 for r in rows])
 
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.scatter(x[:, 0], [r[3] for r in rows], alpha=0.4)
+    ax.set_title("Past five-game average points vs. points scored")
+    ax.set_xlabel("Average points in previous 5 games")
+    ax.set_ylabel("Points scored in this game")
+    plt.show()
+
     # Chronological split: train on the oldest 80%, test on the newest 20% (no peeking at the future).
     cut = int(len(x) * 0.8)
-    weights = fit_logistic(x[:cut], y[:cut])
-    p_test = predict(weights, x[cut:])
+    model = LogisticRegression(max_iter=1000)
+    model.fit(x[:cut], y[:cut])
+    p_test = model.predict_proba(x[cut:])[:, 1]
     base_rate = float(y[:cut].mean())
     metrics = {
         "train_rows": cut,
@@ -106,25 +96,27 @@ def main():
         "test_accuracy_at_0.5": round(float(((p_test >= 0.5) == (y[cut:] == 1)).mean()), 4),
     }
 
-    # Ship the final model: refit on everything. Metrics above come from the honest split.
-    weights = fit_logistic(x, y)
-    model = {
+    # Refit on all rows for the saved model; keep metrics from the held-out newest games.
+    model.fit(x, y)
+    OUT.parent.mkdir(exist_ok=True)
+    joblib.dump(model, OUT.with_name("model.joblib"))
+    final_model = {
         "name": "score_20",
         "version": f"logreg-{date.today().isoformat()}",
         "features": ["prior_5_game_avg_pts", "prior_5_game_avg_min"],
         "label": f"pts >= {THRESHOLD}",
-        "intercept": float(weights[0]),
-        "coefs": [float(weights[1]), float(weights[2])],
+        "intercept": float(model.intercept_[0]),
+        "coefs": [float(value) for value in model.coef_[0]],
         "rows": len(x),
         "newest_game": str(dates[-1]),
         "metrics": metrics,
     }
-    OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(json.dumps(model, indent=2) + "\n")
-    print(json.dumps(model, indent=2))
+    OUT.write_text(json.dumps(final_model, indent=2) + "\n")
+    print(json.dumps(final_model, indent=2))
     for avg in (5, 10, 15, 20, 25, 30):
         clues = np.array([[avg, 30]])    # one row: avg points, 30 avg minutes
-        print(f"prior avg {avg:>2} pts, 30 min -> P(20+) = {predict(weights, clues)[0]:.3f}")
+        probability = model_predict(clues, model)
+        print(f"prior avg {avg:>2} pts, 30 min -> P(20+) = {probability:.3f}")
 
 
 if __name__ == "__main__":
