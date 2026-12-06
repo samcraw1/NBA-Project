@@ -19,19 +19,42 @@ print(dial)
 
 
 
-if 30 is greater than dial 
-    guess = 1
-else: 
-    guess = 0
+from skit-learn.linear_model import LogisticRegression
 
 
-if 1 > 0
-    dial += 1
-elif guess < answer:
-    dial -= 1
+x =df["soht"]
+y = df[""]
 
 
-then loop thru again with 45?
+model = LinearRegression()
+
+model.fit(X,Y)
+
+# Prediction
+print(model.predict([[35, 20]]))
+
+# Inference
+print(model.coef_)
 
 
-    ff
+
+model = LinearRegression
+
+model.fit(X, Y)
+
+
+print(model.coef_)
+print(model.intecept)
+
+
+
+model = LinearRegression()
+
+model.coef_ = np.array([2, 3])
+model.intercept_ = 5
+
+x_new = [4,6]
+
+predicted = model.predict(x_new)
+
+print(predicted)

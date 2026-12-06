@@ -1,0 +1,28 @@
+COLUMN_NAME,TYPE,ORDER_ID
+game_id,"NUMBER(8, 0)",0
+player_id,"NUMBER(7, 0)",1
+team_id,"NUMBER(10, 0)",2
+is_home,BOOLEAN,3
+zero_minutes,BOOLEAN,4
+wl,TEXT,5
+min,"NUMBER(2, 0)",6
+fgm,"NUMBER(2, 0)",7
+fga,"NUMBER(2, 0)",8
+fg3m,"NUMBER(2, 0)",9
+fg3a,"NUMBER(2, 0)",10
+ftm,"NUMBER(2, 0)",11
+fta,"NUMBER(2, 0)",12
+oreb,"NUMBER(2, 0)",13
+dreb,"NUMBER(2, 0)",14
+reb,"NUMBER(2, 0)",15
+ast,"NUMBER(2, 0)",16
+stl,"NUMBER(1, 0)",17
+blk,"NUMBER(1, 0)",18
+tov,"NUMBER(2, 0)",19
+pf,"NUMBER(1, 0)",20
+pts,"NUMBER(2, 0)",21
+plus_minus,"NUMBER(2, 0)",22
+fg_pct,"NUMBER(18, 17)",23
+fg3_pct,"NUMBER(18, 17)",24
+ft_pct,"NUMBER(18, 17)",25
+fantasy_pts,"NUMBER(4, 1)",26

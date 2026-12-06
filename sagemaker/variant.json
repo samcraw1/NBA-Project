@@ -1,0 +1,11 @@
+[
+  {
+    "VariantName": "AllTraffic",
+    "ModelName": "nba-score20-model",
+    "InitialVariantWeight": 1.0,
+    "ServerlessConfig": {
+      "MemorySizeInMB": 1024,
+      "MaxConcurrency": 1
+    }
+  }
+]

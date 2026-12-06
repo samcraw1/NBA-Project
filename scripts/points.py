@@ -1,4 +1,6 @@
 from sklearn.linear_model import LogisticRegression
 
 
-model= Line
+model= LinearRegression()
+
+model.fit()

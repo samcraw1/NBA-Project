@@ -1,0 +1,45 @@
+# The role the ingestion Lambda runs as.
+# The trust policy says WHO may assume it (the Lambda service);
+# the role policy below says WHAT it may do.
+
+resource "aws_iam_role" "lambda_role" {
+  name = "nba-ingestion-lambda"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { Service = "lambda.amazonaws.com" }
+    }]
+  })
+}
+
+# Created here (not by Lambda automatically) so logs expire instead of piling up forever.
+resource "aws_cloudwatch_log_group" "lambda" {
+  name              = "/aws/lambda/nba-ingestion"
+  retention_in_days = 14
+}
+
+resource "aws_iam_role_policy" "lambda_permissions" {
+  name = "nba-ingestion-permissions"
+  role = aws_iam_role.lambda_role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        # Write files into the project bucket only. No read, no delete, no other buckets.
+        Effect   = "Allow"
+        Action   = ["s3:PutObject"]
+        Resource = "${aws_s3_bucket.app_bucket.arn}/*"
+      },
+      {
+        # Write logs to its own log group only.
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource = "${aws_cloudwatch_log_group.lambda.arn}:*"
+      }
+    ]
+  })
+}

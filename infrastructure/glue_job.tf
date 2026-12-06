@@ -36,9 +36,30 @@ resource "aws_iam_role_policy" "player_stats_glue" {
             "s3:prefix" = [
               "processed/player_game_stats",
               "processed/player_game_stats/*",
+              "processed/games",
+              "processed/games/",
+              "processed/games/*",
+              "raw/teams",
+              "raw/teams/",
+              "raw/teams/*",
+              "raw/players",
+              "raw/players/",
+              "raw/players/*",
               "scripts/glue/player_stats_to_parquet.py",
+              "scripts/glue/teams_glue_job.py",
+              "scripts/glue/players_glue_job.py",
+              "scripts/glue/games_glue_job.py",
               "glue-temp",
               "glue-temp/*",
+              "curated/teams_parquet_practice",
+              "curated/teams_parquet_practice/",
+              "curated/teams_parquet_practice/*",
+              "curated/players_parquet_practice",
+              "curated/players_parquet_practice/",
+              "curated/players_parquet_practice/*",
+              "curated/games_parquet_practice",
+              "curated/games_parquet_practice/",
+              "curated/games_parquet_practice/*",
               "curated/player_game_stats_parquet",
               "curated/player_game_stats_parquet/*",
               "curated/player_game_stats_parquet_practice2",
@@ -59,7 +80,13 @@ resource "aws_iam_role_policy" "player_stats_glue" {
         Action = ["s3:GetObject"]
         Resource = [
           "${aws_s3_bucket.app_bucket.arn}/processed/player_game_stats/*",
+          "${aws_s3_bucket.app_bucket.arn}/processed/games/*",
+          "${aws_s3_bucket.app_bucket.arn}/raw/teams/*",
+          "${aws_s3_bucket.app_bucket.arn}/raw/players/*",
           "${aws_s3_bucket.app_bucket.arn}/scripts/glue/player_stats_to_parquet.py",
+          "${aws_s3_bucket.app_bucket.arn}/scripts/glue/teams_glue_job.py",
+          "${aws_s3_bucket.app_bucket.arn}/scripts/glue/players_glue_job.py",
+          "${aws_s3_bucket.app_bucket.arn}/scripts/glue/games_glue_job.py",
           "${aws_s3_bucket.app_bucket.arn}/glue-temp/*",
         ]
       },
@@ -68,6 +95,9 @@ resource "aws_iam_role_policy" "player_stats_glue" {
         Effect = "Allow"
         Action = ["s3:PutObject", "s3:AbortMultipartUpload"]
         Resource = [
+          "${aws_s3_bucket.app_bucket.arn}/curated/teams_parquet_practice/*",
+          "${aws_s3_bucket.app_bucket.arn}/curated/players_parquet_practice/*",
+          "${aws_s3_bucket.app_bucket.arn}/curated/games_parquet_practice/*",
           "${aws_s3_bucket.app_bucket.arn}/curated/player_game_stats_parquet/*",
           "${aws_s3_bucket.app_bucket.arn}/glue-temp/*",
           "${aws_s3_bucket.app_bucket.arn}/curated/player_game_stats_parquet_practice2/*"
