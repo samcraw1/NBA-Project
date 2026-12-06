@@ -19,3 +19,6 @@ infrastructure/ingestion.zip
 # Local/scratch
 .DS_Store
 *.tfplan
+
+# Cron job output
+logs/
